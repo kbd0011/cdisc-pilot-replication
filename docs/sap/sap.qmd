@@ -1,0 +1,173 @@
+---
+title: "Statistical Analysis Plan"
+subtitle: "Study CDISCPILOT01 — Safety and Efficacy of the Xanomeline Transdermal Therapeutic System (TTS) in Patients with Mild to Moderate Alzheimer's Disease"
+author: "Statistical Programming"
+date: today
+format:
+  pdf:
+    documentclass: scrartcl
+    papersize: letter
+    geometry:
+      - margin=1in
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    colorlinks: true
+    fig-pos: H
+execute:
+  echo: false
+  warning: false
+---
+
+# Introduction
+
+## Study background
+
+Alzheimer's disease (AD) is a progressive neurodegenerative disorder characterised by cognitive decline, behavioural disturbance, and loss of activities of daily living. Cholinesterase inhibitors and partial muscarinic-agonist therapies have been investigated for symptomatic benefit in mild-to-moderate AD. **CDISCPILOT01** is a randomised, placebo-controlled, parallel-group Phase III evaluation of the **Xanomeline Transdermal Therapeutic System (TTS)** in this population.
+
+This Statistical Analysis Plan (SAP) describes the planned analyses for the primary cognitive endpoint (ADAS-Cog), the secondary global-impression endpoint (CIBIC+), supporting safety analyses, and the dropout time-to-event analysis. It conforms to ICH E9 and ICH E9(R1) on estimands and sensitivity analyses.
+
+## Primary objective
+
+To compare the change from baseline in cognitive function (as measured by the Alzheimer's Disease Assessment Scale — Cognitive Subscale total score, **ADAS-Cog**) at Week 24 between subjects receiving Xanomeline (low or high dose) and subjects receiving placebo.
+
+## Secondary objectives
+
+1. Change from baseline in CIBIC+ at Week 24.
+2. Time to discontinuation due to adverse event.
+3. Safety and tolerability over 24 weeks of treatment.
+
+# Study design
+
+CDISCPILOT01 is a randomised, **double-blind**, **placebo-controlled**, **parallel-group** Phase III study with three arms:
+
+| Arm | Treatment | Planned n |
+|---|---|---:|
+| Placebo | Matching placebo TTS | 86 |
+| Xanomeline Low Dose | Xanomeline 50 cm² TTS | 84 |
+| Xanomeline High Dose | Xanomeline 75 cm² TTS | 84 |
+
+Subjects are followed for **24 weeks** of active treatment, with safety assessments at Weeks 2, 4, 6, 8, 12, 16, 20, 24, and 26 (post-treatment retrieval). Cognitive scales (ADAS-Cog, MMSE) are administered at Baseline, Week 8, Week 16, and Week 24.
+
+# Endpoints
+
+## Primary efficacy endpoint
+
+- **ADAS-Cog total score change from baseline at Week 24**, analysed in the Efficacy population. Lower scores indicate better cognitive performance; therefore a smaller (more negative) change represents clinical benefit.
+
+## Secondary endpoints
+
+- Change from baseline in **CIBIC+** global-impression score at Week 24.
+- **Time to discontinuation due to AE**, censored at last contact (Efficacy population).
+- Mean change from baseline in ADAS-Cog at intermediate visits (Weeks 8, 16).
+
+## Safety endpoints
+
+- Incidence of treatment-emergent adverse events (TEAEs) overall, by SOC, and by SOC/PT.
+- Incidence of serious adverse events (SAEs).
+- Discontinuations due to AE.
+- Clinical-laboratory shift tables and out-of-range lab listings.
+
+# Sample size and power
+
+A target enrolment of approximately 250 randomised subjects (86 placebo, 168 active across the two doses, 1:1:1 randomisation effective) provides **≥80% power** to detect a treatment difference of 2.5 points on ADAS-Cog Week 24 change from baseline, assuming a common standard deviation of 6 points and a two-sided $\alpha = 0.05$, allowing for **20% dropout** prior to Week 24.
+
+# Analysis populations
+
+| Flag | Definition | n (planned) |
+|---|---|---:|
+| `ITTFL` | All randomised subjects, analysed as randomised | 254 |
+| `SAFFL` | Subjects with ≥1 application of randomised TTS | 254 |
+| `EFFFL` | `SAFFL=Y` AND ≥1 post-baseline ADAS-Cog total assessment | ~233 |
+
+The **Safety population** is the primary population for all safety analyses. The **Efficacy population** is the primary population for the primary and secondary efficacy analyses. ITT supports sensitivity analyses.
+
+# Statistical methods
+
+## Primary analysis: ADAS-Cog Week 24
+
+A **mixed-effects model for repeated measures (MMRM)** will be fit to ADAS-Cog change from baseline at scheduled post-baseline visits (Weeks 8, 16, 24):
+
+$$
+\mathrm{CHG}_{ij} = \beta_0 + \beta_1 \,\mathrm{ARM}_i + \beta_2 \,\mathrm{AVISIT}_j + \beta_3 \,\mathrm{ARM}_i \times \mathrm{AVISIT}_j + \beta_4 \,\mathrm{BASE}_i + \varepsilon_{ij},
+$$
+
+where $\varepsilon_{ij}$ has an **unstructured covariance** within subject across visits. Treatment, visit, baseline, and the treatment-by-visit interaction are fixed effects. Restricted maximum likelihood (REML) estimation is used.
+
+The primary inference is the **LS-mean treatment contrast** of each Xanomeline arm vs Placebo at the Week 24 visit, with two-sided 95% confidence intervals and p-values. The R implementation uses the `mmrm` package; the SAS implementation uses `PROC MIXED METHOD=REML / REPEATED` with `TYPE=UN`.
+
+### ICH E9(R1) estimand
+
+- **Treatment of interest:** Xanomeline Low or High Dose TTS, applied as randomised for 24 weeks.
+- **Population:** Subjects meeting Efficacy population definition (`EFFFL=Y`).
+- **Variable:** ADAS-Cog total score change from baseline at Week 24.
+- **Intercurrent-event handling:** Discontinuation due to AE handled by treatment-policy strategy: post-discontinuation measurements within the planned 24-week window are included where available. For subjects with no Week 24 measurement, the MMRM-implied marginal mean conditional on observed data is used (under MAR).
+- **Population-level summary:** Difference in LS-means (Xanomeline minus Placebo) at Week 24.
+
+## Secondary analyses
+
+### CIBIC+
+
+Same MMRM framework as the primary, with CIBIC+ score in place of ADAS-Cog total. Descriptive summaries by visit and arm.
+
+### Time to discontinuation due to AE
+
+Survival analysis on `ADTTE`, with:
+
+- **Kaplan-Meier** curves by treatment arm with 95% pointwise confidence bands, median survival times, and the **log-rank** p-value for the three-group comparison.
+- **Cox proportional hazards** model with treatment arm as the primary covariate; proportionality assessed via Schoenfeld-residual diagnostic.
+- Censoring priority (in descending precedence): death → end of treatment (TRTEDT) → last contact.
+
+## Safety analyses
+
+Descriptive summaries on the Safety population, by treatment arm and overall:
+
+- Subject counts and rates of treatment-emergent AEs, by SOC and SOC/PT.
+- SAE listing.
+- Concomitant medication summaries.
+- Laboratory shift tables and out-of-range listings (ADLB).
+
+# Handling of missing data
+
+- Missing ADAS-Cog items within an administered scale: imputed at the item level only if a documented administration rule applies; otherwise the item is missing and ACTOT recomputed from observed items per scoring guidance.
+- Missing visits: MMRM provides a **missing-at-random (MAR)** implied estimate. **Tipping-point** and **multiple-imputation (MI)** sensitivity analyses are planned per ICH E9(R1):
+  - **MI–MAR:** 25 imputations using `mice` with predictive-mean matching; pooled via Rubin's rules.
+  - **Pattern-mixture (worst-case):** post-discontinuation imputed using the Placebo predictive distribution.
+
+# Interim analyses
+
+No formal interim efficacy analysis is planned. A **Data Safety Monitoring Board (DSMB)** reviews unblinded safety data at 25%, 50%, and 75% enrolment. No statistical adjustment for multiplicity is required because no efficacy stopping rules are in place.
+
+# Statistical software
+
+Analyses are performed independently in:
+
+- **R 4.6**, with the pharmaverse packages `admiral`, `xportr`, `metacore`, `rtables`, `tern`, `mmrm`, plus standard tidyverse (`dplyr`, `tidyr`, `ggplot2`), survival (`survival`, `survminer`), and reproducibility (`renv`).
+- **SAS 9.4** (SAS OnDemand for Academics), using `PROC SQL`, `PROC MIXED`, `PROC LIFETEST`, `PROC PHREG`, and `PROC SEQDESIGN`.
+
+Numerical equivalence of the R and SAS implementations for ADSL is verified via `PROC COMPARE` to absolute tolerance $10^{-9}$.
+
+# Reference to Tables, Listings, and Figures
+
+The complete set of submission TLFs is produced by the pipeline in
+`outputs/tlfs/`:
+
+| TLF ID | Title | Source ADaM | Population |
+|---|---|---|---|
+| t_14_1_1_demog | Demographics and Baseline Characteristics | ADSL | ITT |
+| t_14_1_2_disp | Subject Disposition | ADSL | ITT |
+| t_14_2_1_efficacy | ADAS-Cog Week 24 Change from Baseline (MMRM) | ADQSADAS | Efficacy |
+| t_14_3_1_ae_soc | Treatment-Emergent AEs by System Organ Class | ADAE | Safety |
+| l_16_2_1_ae | Listing of Treatment-Emergent Adverse Events | ADAE | Safety |
+| l_16_2_2_lab_oor | Listing of Laboratory Values Outside Normal Range | ADLB | Safety |
+| f_14_2_1_km_tte | Kaplan–Meier of Time to AE Discontinuation | ADTTE | Safety |
+| f_14_2_2_adas_box | Boxplot of ADAS-Cog Change by Visit and Arm | ADQSADAS | Efficacy |
+
+# Approvals
+
+| Role | Name | Signature | Date |
+|---|---|---|---|
+| Trial Statistician | _____ | _____ | _____ |
+| Senior Biostatistician | _____ | _____ | _____ |
+| Statistical Programming Lead | _____ | _____ | _____ |
+| Clinical Lead | _____ | _____ | _____ |

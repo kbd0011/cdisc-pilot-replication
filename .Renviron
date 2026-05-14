@@ -1,0 +1,9 @@
+# Force Homebrew tools / libs ahead of Anaconda on macOS.
+# Without this, R packages with native deps (xml2, openssl, systemfonts, ragg)
+# pick up Anaconda's libraries (since /opt/anaconda3/bin is on PATH) and
+# fail at dyn.load with @rpath errors.
+#
+# In particular, xml2's configure calls `xml2-config` from PATH, so the bin
+# dir of Homebrew's keg-only libxml2 must come first.
+PKG_CONFIG_PATH=/opt/homebrew/opt/libxml2/lib/pkgconfig:/opt/homebrew/opt/openssl@3/lib/pkgconfig:/opt/homebrew/opt/freetype/lib/pkgconfig:/opt/homebrew/opt/harfbuzz/lib/pkgconfig:/opt/homebrew/lib/pkgconfig:/opt/homebrew/share/pkgconfig
+PATH=/opt/homebrew/opt/libxml2/bin:/opt/homebrew/opt/openssl@3/bin:/opt/homebrew/bin:${PATH}

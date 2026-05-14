@@ -1,0 +1,70 @@
+name: validate
+
+# Fast lane: only run when validation-relevant files change.
+# Validates committed XPT v5 files + define.xml against the metadata specs
+# WITHOUT rebuilding the pipeline. Useful for spec-only edits and PR reviews.
+
+on:
+  push:
+    paths:
+      - 'data/xpt/**'
+      - 'outputs/define/**'
+      - 'metadata/**'
+      - 'python/**'
+      - 'requirements.txt'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    paths:
+      - 'data/xpt/**'
+      - 'outputs/define/**'
+      - 'metadata/**'
+      - 'python/**'
+      - 'requirements.txt'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: define.xml well-formedness
+        run: |
+          mkdir -p outputs/validation
+          python python/validate_define.py \
+              --define outputs/define/define.xml \
+              --out    outputs/validation/define_xml_validation.json \
+              --well-formed-only
+
+      - name: XPT vs metadata round-trip
+        run: python python/xpt_metadata_check.py
+
+      - name: Parse Pinnacle 21 report (if present)
+        run: |
+          if [ -f outputs/validation/pinnacle21_adam.xlsx ]; then
+            python python/pinnacle21_parser.py \
+                --report outputs/validation/pinnacle21_adam.xlsx \
+                --out    outputs/validation/pinnacle21_summary.json
+          else
+            echo "::notice::No pinnacle21_adam.xlsx committed; skipping P21 parse."
+          fi
+
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-reports
+          path: outputs/validation/
+          if-no-files-found: warn

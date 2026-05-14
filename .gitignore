@@ -1,0 +1,49 @@
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+renv/library/
+renv/staging/
+renv/local/
+renv/lock/
+
+# Data (never commit patient data)
+data/raw/
+data/intermediate/
+data/adam/
+data/xpt/sdtm/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+*.log
+*.swp
+.vscode/
+.idea/
+
+# SAS
+*.sas7bdat
+*.lst
+sas/output/
+
+# Quarto build artifacts
+/.quarto/
+_book/
+_site/
+
+# Outputs we never commit (only commit final validation reports and TLFs)
+outputs/tlfs/*.png
+outputs/define/*.html
+
+**/*.quarto_ipynb
+
+# Stray Rplots.pdf produced when ggplot is called without an explicit device
+Rplots.pdf

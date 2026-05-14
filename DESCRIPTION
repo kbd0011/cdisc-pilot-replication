@@ -1,0 +1,44 @@
+Package: cdiscPilotReplication
+Title: CDISC SDTM to ADaM to TLF Pilot Replication
+Version: 0.0.0.9000
+Authors@R: person("Replicator", role = c("aut", "cre"), email = "noreply@example.com")
+Description: End-to-end submission pipeline replicating the FDA-reviewed
+    2007 CDISC SDTM/ADaM Pilot (Alzheimer's). Builds ADSL, ADAE, ADLB,
+    ADTTE, and ADQSADAS in R via the pharmaverse stack, exports XPT v5,
+    generates submission-quality TLFs, emits define.xml v2.0, and is
+    validated against Pinnacle 21 Community.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.3.0)
+Imports:
+    admiral,
+    admiraldev,
+    pharmaversesdtm,
+    xportr,
+    metacore,
+    metatools,
+    rtables,
+    tern,
+    rlistings,
+    gtsummary,
+    flextable,
+    dplyr,
+    tidyr,
+    purrr,
+    stringr,
+    lubridate,
+    haven,
+    readr,
+    yaml,
+    fs,
+    here,
+    cli,
+    survival,
+    survminer,
+    ggplot2
+Suggests:
+    testthat (>= 3.0.0),
+    waldo,
+    knitr,
+    rmarkdown
+Config/testthat/edition: 3

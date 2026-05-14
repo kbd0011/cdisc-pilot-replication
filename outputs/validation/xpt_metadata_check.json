@@ -1,0 +1,47 @@
+{
+  "all_ok": true,
+  "n_datasets": 5,
+  "n_failed": 0,
+  "results": [
+    {
+      "dataset": "ADSL",
+      "ok": true,
+      "n_vars_spec": 39,
+      "n_vars_xpt": 39,
+      "n_rows": 306,
+      "errors": []
+    },
+    {
+      "dataset": "ADAE",
+      "ok": true,
+      "n_vars_spec": 31,
+      "n_vars_xpt": 31,
+      "n_rows": 1191,
+      "errors": []
+    },
+    {
+      "dataset": "ADLB",
+      "ok": true,
+      "n_vars_spec": 28,
+      "n_vars_xpt": 28,
+      "n_rows": 58700,
+      "errors": []
+    },
+    {
+      "dataset": "ADTTE",
+      "ok": true,
+      "n_vars_spec": 17,
+      "n_vars_xpt": 17,
+      "n_rows": 254,
+      "errors": []
+    },
+    {
+      "dataset": "ADQSADAS",
+      "ok": true,
+      "n_vars_spec": 26,
+      "n_vars_xpt": 26,
+      "n_rows": 12241,
+      "errors": []
+    }
+  ]
+}

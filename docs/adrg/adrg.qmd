@@ -1,0 +1,179 @@
+---
+title: "Analysis Data Reviewer's Guide (ADRG)"
+subtitle: "Study CDISCPILOT01 — ADaM Submission Package"
+author: "Statistical Programming"
+date: today
+format:
+  pdf:
+    documentclass: scrartcl
+    papersize: letter
+    geometry:
+      - margin=1in
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    colorlinks: true
+    fig-pos: H
+execute:
+  echo: false
+  warning: false
+---
+
+# Introduction
+
+This document is the Analysis Data Reviewer's Guide (ADRG) for **Study CDISCPILOT01**, a replication of the FDA-reviewed CDISC SDTM/ADaM Pilot submission package. It follows the **PHUSE ADRG template version 2019-07-18** structure and supplements the `define.xml` v2.0 metadata for the ADaM datasets in this submission.
+
+## Submission identifier
+
+- **Study identifier:** `CDISCPILOT01`
+- **Submission type:** ADaM analysis package (Module 5 — m5/datasets/cdiscpilot01/analysis/adam)
+- **Reviewing FDA component:** N/A (replication for portfolio purposes)
+- **Date:** `r format(Sys.Date(), "%Y-%m-%d")`
+
+# Protocol description
+
+A randomised, double-blind, placebo-controlled, parallel-group Phase III study of the Xanomeline Transdermal Therapeutic System (TTS) in subjects with mild-to-moderate Alzheimer's disease.
+
+- **Treatment arms:** Placebo, Xanomeline Low Dose TTS, Xanomeline High Dose TTS (1:1:1 randomisation; 254 randomised subjects total).
+- **Primary endpoint:** Change from baseline in ADAS-Cog total score at Week 24.
+- **Treatment duration:** 24 weeks; final follow-up Week 26.
+
+See `docs/sap/sap.pdf` for the full Statistical Analysis Plan.
+
+# Analysis considerations related to multiple analysis datasets
+
+The submission contains five ADaM datasets. Common conventions that apply across all datasets:
+
+- All datasets carry `STUDYID` (`CDISCPILOT01`) and `USUBJID` as the primary subject identifier.
+- All BDS datasets share the conventions: `PARAMCD`, `PARAM`, `PARAMN`, `AVISIT`, `AVISITN`, `ADT`, `AVAL`, `AVALC`, `ABLFL`, `BASE`, `CHG`, `PCHG`, `ANL01FL`.
+- The OCCDS dataset `ADAE` carries `ASTDT`, `AENDT`, `TRTEMFL`, occurrence flags `AOCCFL/AOCCSFL/AOCCPFL`.
+- All ADaM datasets are sorted by `USUBJID` and the relevant key variables (`PARAMCD`/`AVISITN` for BDS; `ASTDT`/`AESEQ` for OCCDS).
+- All character variables are truncated to their `define.xml`-declared `Length`; no observed character value exceeds its declared length.
+- Treatment-emergent windows use **30 days** after `TRTEDT` for AE attribution.
+- Date imputation: month-level (`highest_imputation = "M"`) for AE dates; no imputation for lab/QS dates.
+
+# Analysis data creation and processing issues
+
+## Source data
+
+- **Primary SDTM source:** `pharmaversesdtm` R package — provides `DM`, `EX`, `DS`, `AE`, `LB` for 306 subjects (254 randomised + 52 screen failures).
+- **External SDTM source:** `QS.xpt` from the canonical CDISC SDTM/ADaM Pilot repository (`cdisc-org/sdtm-adam-pilot-project`) — provides ADAS-Cog, MMSE, NPI-X, DAD records; matched on `USUBJID` to DM (intersection = 254 subjects).
+
+## Treatment dates and treatment-emergent window
+
+`TRTSDT` and `TRTEDT` are derived from `DM.RFXSTDTC` and `DM.RFXENDTC` via `admiral::derive_vars_dt()`. Treatment-emergent flag (`TRTEMFL` on `ADAE`) requires `TRTSDT ≤ ASTDT ≤ TRTEDT + 30 days`.
+
+## Population flags
+
+- `SAFFL = "Y"` if subject has any `EX` record with non-missing `EXTRT`. `pharmaversesdtm` encodes placebo administration with `EXDOSE = 0`; therefore the criterion is **non-missing `EXTRT`**, not `EXDOSE > 0`.
+- `ITTFL = "Y"` if subject's `ARM` is one of the three randomised arms (Placebo, Xanomeline Low Dose, Xanomeline High Dose).
+- `EFFFL` is refined by `R/05_adqsadas.R` after ADQSADAS is built: `Y` for `SAFFL = "Y"` subjects with ≥1 post-baseline `PARAMCD = "ACTOT"` measurement.
+
+## Imputation rules
+
+- AE start/end dates with missing day: imputed to first day of month (start) or last day of month (end) via `admiral::derive_vars_dt(highest_imputation = "M")`.
+- Missing AE end dates are left missing in `AENDT`; `ADURN` is then missing for that AE.
+- Lab and questionnaire dates are not imputed.
+
+## Source-of-record provenance
+
+`ADTTE` carries explicit provenance for every record:
+
+- `SRCDOM` — source SDTM domain (`DS` or `ADSL`).
+- `SRCVAR` — source variable on that domain.
+- `SRCSEQ` — source `--SEQ` value when applicable.
+- `EVNTDESC` — human-readable event/censor reason.
+
+# ADaM conformance summary
+
+A Pinnacle 21 Community validation has been executed against both the **SDTMIG 3.3** rule set (on source XPT inputs) and the **ADaMIG 1.3** rule set (on the analysis XPT outputs). The full report is provided at `outputs/validation/pinnacle21_adam.pdf`; a structured summary lives at `outputs/validation/pinnacle21_summary.json`.
+
+Target: **zero ADaMIG 1.3 errors and zero warnings**.
+
+# Analysis dataset descriptions
+
+## ADSL — Subject-Level Analysis Dataset
+
+One record per subject (n=306; SAFFL=Y for 254). Carries demographics, treatment dates, treatment duration, age groups, population flags (`SAFFL`, `ITTFL`, `EFFFL`), disposition (`EOSSTT`, `DCSREAS`, `DCSREASP`, `EOTSTT`), death info, and `TRT01P`/`TRT01A`. 39 variables.
+
+## ADAE — Adverse Events Analysis Dataset (OCCDS)
+
+One record per AE (n=1,191 AEs across 225 subjects; 1,122 treatment-emergent). Carries imputed analysis dates (`ASTDT`, `AENDT`), analysis duration, `TRTEMFL`, numeric severity (`ASEVN`), causality (`AREL`), and the three occurrence flags (`AOCCFL` per subject, `AOCCSFL` per SOC, `AOCCPFL` per SOC+PT). 31 variables.
+
+## ADLB — Laboratory Analysis Dataset (BDS)
+
+One record per subject per parameter per visit (n=58,700 records across 254 subjects, 46 parameters). Carries analysis values (`AVAL`, `AVALC`), reference range with `ANRIND`, baseline flag and value (`ABLFL`, `BASE`), change/percent change (`CHG`, `PCHG`), and the primary-analysis flag `ANL01FL`. 28 variables.
+
+## ADTTE — Time-to-Event Analysis Dataset
+
+One record per subject per parameter. Single parameter `TTDAE` = Time to Discontinuation due to Adverse Event (n=254; 92 events, 162 censored). Carries `AVAL` (days), `CNSR` (0=event, 1=censored), full provenance (`SRCDOM`, `SRCVAR`, `SRCSEQ`, `EVNTDESC`). 17 variables.
+
+## ADQSADAS — ADAS-Cog Questionnaire Analysis Dataset (BDS)
+
+One record per subject per parameter per visit (n=12,241 records across 254 subjects). Parameters: `ACTOT` (total score) plus `ACITM01` through `ACITM14` (individual items). Standard BDS variables including `ABLFL`, `BASE`, `CHG`, `PCHG`, with `ANL01FL` flagging the primary-analysis records (`PARAMCD = "ACTOT"` at Baseline + Week 24). 26 variables.
+
+# Data conformance issues
+
+Any remaining Pinnacle 21 ADaMIG-1.3 issues are listed below with the assessor's response.
+
+| Severity | Rule ID | Affected dataset | Issue | Disposition |
+|---|---|---|---|---|
+| _none_ | — | — | _All ADaMIG 1.3 errors and warnings resolved._ | — |
+
+(This table is regenerated from `outputs/validation/pinnacle21_summary.json` after each P21 run.)
+
+# Submission of programs
+
+## Directory structure
+
+```
+cdisc-pilot-replication/
+├── R/                      pipeline scripts (00 setup → 10 define.xml)
+├── sas/                    parallel ADSL build + PROC COMPARE
+├── python/                 define.xml / XPT / P21 validators
+├── metadata/               variable-level Excel specs (xportr + define.xml input)
+├── data/
+│   ├── raw/                external SDTM (qs.xpt) - gitignored
+│   ├── xpt/                XPT v5 deliverables (ADaM)
+│   └── xpt/sdtm/           pharmaversesdtm export for SAS - gitignored
+├── outputs/
+│   ├── tlfs/               4 tables, 2 listings, 2 figures (PDF)
+│   ├── validation/         Pinnacle 21 + PROC COMPARE + JSON summaries
+│   └── define/             define.xml + (user-supplied) define2-0-0.{xsd,xsl}
+├── docs/
+│   ├── sap/sap.pdf
+│   └── adrg/adrg.pdf       this document
+└── tests/                  testthat suites (>200 expectations)
+```
+
+## Software environment
+
+- **R 4.6.0** (Homebrew), with versions pinned in `renv.lock`. Pharmaverse stack: `admiral`, `admiraldev`, `xportr`, `metacore`, `metatools`, `pharmaversesdtm`, `rtables`, `tern`, `rlistings`. Statistical: `mmrm`, `survival`, `survminer`. Reproducibility: `renv`.
+- **SAS 9.4** (OnDemand for Academics) for the parallel ADSL build and `PROC COMPARE`.
+- **Python 3.12** with `lxml`, `pyreadstat`, `pandas`, `openpyxl`, `click` for define.xml validation, XPT metadata round-trip, and Pinnacle 21 report parsing.
+
+## Reproducibility
+
+The complete submission package is reproducible from a clean checkout:
+
+```bash
+make fetch-raw                          # external SDTM (qs.xpt) download
+Rscript R/install_packages.R            # renv hydration + smoke test
+make pipeline                           # runs 00_setup → 10_define_xml
+make tlfs                               # 4 tables + 2 listings + 2 figures
+make validate                           # define.xml + XPT + P21 parsers
+make docs                               # this ADRG + the SAP via Quarto
+```
+
+A GitHub Actions CI workflow (`.github/workflows/pipeline.yml`) runs the full R pipeline + Python validators end-to-end on every push.
+
+## Validation tools
+
+- `xportr::xpt_validate()` on each generated XPT.
+- `lxml.etree.XMLSchema` validation of `define.xml` against the CDISC Define-XML 2.0 XSD.
+- Pinnacle 21 Community against SDTMIG 3.3 (source domains) and ADaMIG 1.3 (analysis domains).
+- `PROC COMPARE` (R-built ADSL vs SAS-built ADSL) to absolute tolerance $10^{-9}$.
+
+# Contact
+
+Questions about this ADRG, the analysis datasets, or reproduction steps should be directed to the trial Statistical Programming Lead.

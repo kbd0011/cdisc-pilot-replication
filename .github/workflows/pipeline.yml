@@ -1,0 +1,95 @@
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      RENV_PATHS_ROOT: ~/.cache/R/renv
+      MAKEFLAGS: -j2
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Native build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev \
+            libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev \
+            libjpeg-dev libtiff5-dev libcairo2-dev cmake
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache renv library
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.RENV_PATHS_ROOT }}
+          key: ${{ runner.os }}-renv-${{ hashFiles('**/renv.lock') }}
+          restore-keys: ${{ runner.os }}-renv-
+
+      - name: Restore R packages
+        run: |
+          install.packages("renv")
+          renv::restore(prompt = FALSE)
+        shell: Rscript {0}
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Fetch external SDTM source (qs.xpt)
+        run: make fetch-raw
+
+      - name: Run pipeline
+        run: Rscript R/run_all.R
+
+      - name: Run validators
+        run: make validate
+
+      - name: Verify outputs exist
+        run: |
+          set -e
+          for f in data/xpt/adsl.xpt data/xpt/adae.xpt data/xpt/adlb.xpt \
+                   data/xpt/adtte.xpt data/xpt/adqsadas.xpt \
+                   outputs/define/define.xml \
+                   outputs/tlfs/t_14_1_1_demog.pdf \
+                   outputs/tlfs/t_14_1_2_disp.pdf \
+                   outputs/tlfs/t_14_2_1_efficacy.pdf \
+                   outputs/tlfs/t_14_3_1_ae_soc.pdf \
+                   outputs/tlfs/l_16_2_1_ae.pdf \
+                   outputs/tlfs/l_16_2_2_lab_oor.pdf \
+                   outputs/tlfs/f_14_2_1_km_tte.pdf \
+                   outputs/tlfs/f_14_2_2_adas_box.pdf ; do
+            test -s "$f" || { echo "MISSING: $f"; exit 1; }
+            echo "OK $(du -h "$f" | cut -f1) $f"
+          done
+
+      - name: Upload pipeline artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-outputs
+          path: |
+            data/xpt/
+            outputs/tlfs/
+            outputs/define/define.xml
+            outputs/validation/
+          if-no-files-found: warn

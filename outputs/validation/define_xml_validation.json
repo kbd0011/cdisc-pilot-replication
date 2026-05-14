@@ -1,0 +1,7 @@
+{
+  "valid": true,
+  "phase": "well-formed",
+  "errors": [],
+  "n_errors": 0,
+  "note": "Well-formedness only - XSD not provided."
+}
