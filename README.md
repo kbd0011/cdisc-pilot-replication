@@ -149,9 +149,6 @@ cdisc-pilot-replication/
 └── tests/                  testthat (>200 expectations)
 ```
 
-## Resume bullet (target)
-
-> **CDISC SDTM→ADaM→TLF Pilot Replication (R `{admiral}`, SAS 9.4, Pinnacle 21)** — Built end-to-end submission package replicating FDA-reviewed CDISC Pilot Alzheimer's study; produced 5 ADaM datasets and 8 TLFs in parallel R+SAS implementations with 100% numerical equivalence (`PROC COMPARE` / `waldo`); passed Pinnacle 21 Community validation with zero issues against SDTMIG 3.3 and ADaMIG 1.3; authored Define-XML v2.0 and mock SAP/ADRG.
 
 ## License
 
