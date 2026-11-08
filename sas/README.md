@@ -1,6 +1,8 @@
 # SAS Workflow (SAS OnDemand for Academics)
 
-SAS is the second leg of the dual-implementation. It builds **ADSL** independently from the same SDTM source the R pipeline uses, and `PROC COMPARE` proves numerical equivalence between the two.
+These programs are the SAS side of a planned R-vs-SAS cross-check. `adsl.sas` rebuilds **ADSL** from the same SDTM source the R pipeline uses, `tlf_demog.sas` builds the demographics table in SAS, and `compare_r_sas.sas` runs `PROC COMPARE` between the R and SAS ADSL datasets.
+
+**Status:** written for SAS OnDemand for Academics and not yet run. No SAS log or output is committed; the files below are added once the run is done.
 
 ## One-time setup on SAS ODA
 
@@ -62,12 +64,12 @@ Download from SAS ODA:
 | `~/cdisc-pilot/validation/proc_compare.html` | `outputs/validation/proc_compare.html` |
 | The full ODA log of `compare_r_sas.sas`   | `outputs/validation/proc_compare.log`   |
 
-Commit `proc_compare.html` and `proc_compare.log` — they're the headline artifacts proving R/SAS equivalence.
+Commit `proc_compare.html` and `proc_compare.log`; they are the record of the R-vs-SAS comparison.
 
 ## What each program does
 
 ### `adsl.sas`
-Mirrors `R/01_adsl.R` derivation-for-derivation:
+Written to mirror `R/01_adsl.R` step by step:
 - DM base record selection
 - Treatment dates (TRTSDT/TRTEDT/TRTSDTM/TRTEDTM/TRTDURD) from RFXSTDTC/RFXENDTC
 - SAFFL from EX (non-missing EXTRT; placebo encoded as EXDOSE=0 in source)
@@ -81,3 +83,6 @@ Mirrors `R/01_adsl.R` derivation-for-derivation:
 - Reads both XPTs into WORK
 - `PROC COMPARE` with `id USUBJID`, `method=absolute`, `criterion=1e-9`
 - Emits HTML for human review, plus a count of differing cells (`&n_diffs`)
+
+### `tlf_demog.sas`
+- Builds Table 14.1.1 (demographics, ITT population) from the SAS ADSL with `PROC MEANS`, `PROC FREQ` and `PROC REPORT`, for side-by-side review with the R table

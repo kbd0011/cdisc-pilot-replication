@@ -25,7 +25,7 @@ execute:
 
 Alzheimer's disease (AD) is a progressive neurodegenerative disorder characterised by cognitive decline, behavioural disturbance, and loss of activities of daily living. Cholinesterase inhibitors and partial muscarinic-agonist therapies have been investigated for symptomatic benefit in mild-to-moderate AD. **CDISCPILOT01** is a randomised, placebo-controlled, parallel-group Phase III evaluation of the **Xanomeline Transdermal Therapeutic System (TTS)** in this population.
 
-This Statistical Analysis Plan (SAP) describes the planned analyses for the primary cognitive endpoint (ADAS-Cog), the secondary global-impression endpoint (CIBIC+), supporting safety analyses, and the dropout time-to-event analysis. It conforms to ICH E9 and ICH E9(R1) on estimands and sensitivity analyses.
+This Statistical Analysis Plan (SAP) describes the planned analyses for the primary cognitive endpoint (ADAS-Cog), the secondary global-impression endpoint (CIBIC+), supporting safety analyses, and the dropout time-to-event analysis. It follows the ICH E9 and ICH E9(R1) framework for estimands and sensitivity analyses.
 
 ## Primary objective
 
@@ -58,7 +58,7 @@ Subjects are followed for **24 weeks** of active treatment, with safety assessme
 ## Secondary endpoints
 
 - Change from baseline in **CIBIC+** global-impression score at Week 24.
-- **Time to discontinuation due to AE**, censored at last contact (Efficacy population).
+- **Time to discontinuation due to AE**, censored at last contact (Safety population).
 - Mean change from baseline in ADAS-Cog at intermediate visits (Weeks 8, 16).
 
 ## Safety endpoints
@@ -94,7 +94,7 @@ $$
 
 where $\varepsilon_{ij}$ has an **unstructured covariance** within subject across visits. Treatment, visit, baseline, and the treatment-by-visit interaction are fixed effects. Restricted maximum likelihood (REML) estimation is used.
 
-The primary inference is the **LS-mean treatment contrast** of each Xanomeline arm vs Placebo at the Week 24 visit, with two-sided 95% confidence intervals and p-values. The R implementation uses the `mmrm` package; the SAS implementation uses `PROC MIXED METHOD=REML / REPEATED` with `TYPE=UN`.
+The primary inference is the **LS-mean treatment contrast** of each Xanomeline arm vs Placebo at the Week 24 visit, with two-sided 95% confidence intervals and p-values. The R implementation uses the `mmrm` package with `emmeans` for the LS-mean contrasts; the equivalent SAS specification is `PROC MIXED METHOD=REML` with a `REPEATED` statement and `TYPE=UN`.
 
 ### ICH E9(R1) estimand
 
@@ -140,17 +140,13 @@ No formal interim efficacy analysis is planned. A **Data Safety Monitoring Board
 
 # Statistical software
 
-Analyses are performed independently in:
+Analyses are programmed in **R 4.6**, with the pharmaverse packages `admiral`, `xportr`, `rtables`, `tern`, `rlistings`, `mmrm`, plus `emmeans`, standard tidyverse (`dplyr`, `tidyr`, `ggplot2`), survival (`survival`, `survminer`), and reproducibility (`renv`).
 
-- **R 4.6**, with the pharmaverse packages `admiral`, `xportr`, `metacore`, `rtables`, `tern`, `mmrm`, plus standard tidyverse (`dplyr`, `tidyr`, `ggplot2`), survival (`survival`, `survminer`), and reproducibility (`renv`).
-- **SAS 9.4** (SAS OnDemand for Academics), using `PROC SQL`, `PROC MIXED`, `PROC LIFETEST`, `PROC PHREG`, and `PROC SEQDESIGN`.
-
-Numerical equivalence of the R and SAS implementations for ADSL is verified via `PROC COMPARE` to absolute tolerance $10^{-9}$.
+A SAS 9.4 cross-check is written for SAS OnDemand for Academics: a second ADSL build, the demographics table, and `PROC COMPARE` of the R and SAS ADSL datasets to absolute tolerance $10^{-9}$. These SAS programs have not yet been run.
 
 # Reference to Tables, Listings, and Figures
 
-The complete set of submission TLFs is produced by the pipeline in
-`outputs/tlfs/`:
+The pipeline currently produces these TLFs in `outputs/tlfs/`:
 
 | TLF ID | Title | Source ADaM | Population |
 |---|---|---|---|

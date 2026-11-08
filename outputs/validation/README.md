@@ -1,12 +1,14 @@
 # `outputs/validation/`
 
-This directory holds the validation artifacts that prove the pipeline produces
-a CDISC-conformant submission package. Three classes of artifact:
+This directory holds the pipeline's validation reports. Committed now:
+`define_xml_validation.json` and `xpt_metadata_check.json`. The SAS
+`PROC COMPARE` and Pinnacle 21 reports described below are added once those
+runs are done; neither has been run yet.
 
 ## 1. `proc_compare.log` + `proc_compare.html`
 
-From SAS ODA (`sas/compare_r_sas.sas`). Proves R-built ADSL equals SAS-built
-ADSL to `criterion=1e-9`. Success line in the log:
+From SAS ODA (`sas/compare_r_sas.sas`), not yet run. Compares R-built ADSL
+with SAS-built ADSL to `criterion=1e-9`. Success line in the log:
 
 ```
 NOTE: No unequal values were found.
@@ -16,7 +18,8 @@ See [sas/README.md](../../sas/README.md) for the ODA run instructions.
 
 ## 2. `define_xml_validation.json`
 
-From `python/validate_define.py`. JSON report with:
+From `python/validate_define.py`. The committed report is the well-formedness
+check (valid, 0 errors); the XSD check has not been run. JSON report with:
 - `valid`: boolean
 - `phase`: "well-formed" or "schema"
 - `errors`: list of {line, column, message}
@@ -40,7 +43,8 @@ Two modes:
 
 From `python/xpt_metadata_check.py`. Per-dataset report comparing each XPT
 file's column order, labels, and observed character lengths against the
-metadata Excel spec. Run with:
+metadata Excel spec. The committed report shows all 5 datasets matching their
+specs. Run with:
 
 ```bash
 python python/xpt_metadata_check.py
@@ -48,9 +52,9 @@ python python/xpt_metadata_check.py
 
 ## 4. Pinnacle 21 Community reports
 
-P21 is a desktop application. Run it manually:
+Not yet run. P21 is a desktop application, run manually:
 
-1. Open Pinnacle 21 Community (already downloaded per Phase 0).
+1. Open Pinnacle 21 Community.
 2. **New Validation**:
    - Validator: **ADaMIG 1.3**
    - Data Type: **ADaM**
@@ -73,7 +77,7 @@ P21 is a desktop application. Run it manually:
 
 If P21 reports issues:
 - **Spec issues** (wrong label, wrong length, wrong type) → edit
-  `python/gen_metadata.py`, re-run `make metadata`, re-run `R/06_export_xpt.R`.
+  `python/gen_metadata.py`, re-run it to regenerate the specs, re-run `R/06_export_xpt.R`.
 - **Derivation issues** (missing required variable, wrong derivation) → edit
   the corresponding `R/0X_<ds>.R` script, re-run, re-export.
 - **define.xml issues** → edit `R/10_define_xml.R`, re-run.
@@ -85,5 +89,5 @@ notes only.
 
 Commit `proc_compare.html`, `proc_compare.log`, `pinnacle21_adam.pdf`,
 `define_xml_validation.json`, `xpt_metadata_check.json`, and
-`pinnacle21_summary.json` — they are the headline artifacts. The full
+`pinnacle21_summary.json`. The full
 `pinnacle21_adam.xlsx` is also small enough to commit.

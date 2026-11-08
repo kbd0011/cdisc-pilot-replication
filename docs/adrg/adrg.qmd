@@ -28,7 +28,6 @@ This document is the Analysis Data Reviewer's Guide (ADRG) for **Study CDISCPILO
 - **Study identifier:** `CDISCPILOT01`
 - **Submission type:** ADaM analysis package (Module 5 — m5/datasets/cdiscpilot01/analysis/adam)
 - **Reviewing FDA component:** N/A (replication for portfolio purposes)
-- **Date:** `r format(Sys.Date(), "%Y-%m-%d")`
 
 # Protocol description
 
@@ -47,8 +46,8 @@ The submission contains five ADaM datasets. Common conventions that apply across
 - All datasets carry `STUDYID` (`CDISCPILOT01`) and `USUBJID` as the primary subject identifier.
 - All BDS datasets share the conventions: `PARAMCD`, `PARAM`, `PARAMN`, `AVISIT`, `AVISITN`, `ADT`, `AVAL`, `AVALC`, `ABLFL`, `BASE`, `CHG`, `PCHG`, `ANL01FL`.
 - The OCCDS dataset `ADAE` carries `ASTDT`, `AENDT`, `TRTEMFL`, occurrence flags `AOCCFL/AOCCSFL/AOCCPFL`.
-- All ADaM datasets are sorted by `USUBJID` and the relevant key variables (`PARAMCD`/`AVISITN` for BDS; `ASTDT`/`AESEQ` for OCCDS).
-- All character variables are truncated to their `define.xml`-declared `Length`; no observed character value exceeds its declared length.
+- All ADaM datasets are sorted by `USUBJID` and the relevant key variables (`PARAMCD`/`ADT` for ADLB, `PARAMN`/`AVISITN` for ADQSADAS, `ASEQ` for ADAE, where `ASEQ` follows `ASTDT`/`AESEQ` order).
+- Character variable lengths are set from the metadata spec that also feeds `define.xml`; the saved XPT check (`outputs/validation/xpt_metadata_check.json`) finds no value longer than its declared length.
 - Treatment-emergent windows use **30 days** after `TRTEDT` for AE attribution.
 - Date imputation: month-level (`highest_imputation = "M"`) for AE dates; no imputation for lab/QS dates.
 
@@ -57,7 +56,7 @@ The submission contains five ADaM datasets. Common conventions that apply across
 ## Source data
 
 - **Primary SDTM source:** `pharmaversesdtm` R package — provides `DM`, `EX`, `DS`, `AE`, `LB` for 306 subjects (254 randomised + 52 screen failures).
-- **External SDTM source:** `QS.xpt` from the canonical CDISC SDTM/ADaM Pilot repository (`cdisc-org/sdtm-adam-pilot-project`) — provides ADAS-Cog, MMSE, NPI-X, DAD records; matched on `USUBJID` to DM (intersection = 254 subjects).
+- **External SDTM source:** `QS.xpt` from the canonical CDISC SDTM/ADaM Pilot repository (`cdisc-org/sdtm-adam-pilot-project`) — provides the ADAS-Cog records (`QSCAT = "ALZHEIMER'S DISEASE ASSESSMENT SCALE"`) used for ADQSADAS; matched on `USUBJID` to DM (intersection = 254 subjects).
 
 ## Treatment dates and treatment-emergent window
 
@@ -86,9 +85,18 @@ The submission contains five ADaM datasets. Common conventions that apply across
 
 # ADaM conformance summary
 
-A Pinnacle 21 Community validation has been executed against both the **SDTMIG 3.3** rule set (on source XPT inputs) and the **ADaMIG 1.3** rule set (on the analysis XPT outputs). The full report is provided at `outputs/validation/pinnacle21_adam.pdf`; a structured summary lives at `outputs/validation/pinnacle21_summary.json`.
+Checks completed, with reports saved in `outputs/validation/`:
 
-Target: **zero ADaMIG 1.3 errors and zero warnings**.
+- **XPT against the metadata spec** (`python/xpt_metadata_check.py`): column order, labels and character lengths match the spec for all five datasets (`xpt_metadata_check.json`).
+- **`define.xml` well-formedness** (`python/validate_define.py`): well-formed, no errors (`define_xml_validation.json`).
+- **Derivation tests:** a testthat suite of 90 tests and 745 expectations (`tests/`) covering population flags, baseline and change derivations, occurrence flags, sequence numbers, and the XPT files against the spec.
+
+Not yet run:
+
+- **Pinnacle 21 Community** with the **ADaMIG 1.3** rule set on the analysis XPT files and `define.xml`. The steps and the report parser (`python/pinnacle21_parser.py`) are in place; the report will be saved as `outputs/validation/pinnacle21_adam.pdf` with a summary in `outputs/validation/pinnacle21_summary.json`.
+- **Define-XML 2.0 XSD validation**, which needs the CDISC schema file (see `outputs/validation/README.md`).
+
+Target for the Pinnacle 21 run: **zero ADaMIG 1.3 errors and zero warnings**.
 
 # Analysis dataset descriptions
 
@@ -114,13 +122,11 @@ One record per subject per parameter per visit (n=12,241 records across 254 subj
 
 # Data conformance issues
 
-Any remaining Pinnacle 21 ADaMIG-1.3 issues are listed below with the assessor's response.
+Pinnacle 21 Community has not been run on this package yet, so no conformance findings are listed. After the run, each remaining ADaMIG 1.3 issue will be listed here with its disposition, taken from `outputs/validation/pinnacle21_summary.json`.
 
 | Severity | Rule ID | Affected dataset | Issue | Disposition |
 |---|---|---|---|---|
-| _none_ | — | — | _All ADaMIG 1.3 errors and warnings resolved._ | — |
-
-(This table is regenerated from `outputs/validation/pinnacle21_summary.json` after each P21 run.)
+| — | — | — | _Pending Pinnacle 21 run_ | — |
 
 # Submission of programs
 
@@ -129,7 +135,7 @@ Any remaining Pinnacle 21 ADaMIG-1.3 issues are listed below with the assessor's
 ```
 cdisc-pilot-replication/
 ├── R/                      pipeline scripts (00 setup → 10 define.xml)
-├── sas/                    parallel ADSL build + PROC COMPARE
+├── sas/                    SAS ADSL build + PROC COMPARE (not yet run)
 ├── python/                 define.xml / XPT / P21 validators
 ├── metadata/               variable-level Excel specs (xportr + define.xml input)
 ├── data/
@@ -138,23 +144,23 @@ cdisc-pilot-replication/
 │   └── xpt/sdtm/           pharmaversesdtm export for SAS - gitignored
 ├── outputs/
 │   ├── tlfs/               4 tables, 2 listings, 2 figures (PDF)
-│   ├── validation/         Pinnacle 21 + PROC COMPARE + JSON summaries
+│   ├── validation/         JSON validation reports
 │   └── define/             define.xml + (user-supplied) define2-0-0.{xsd,xsl}
 ├── docs/
 │   ├── sap/sap.pdf
 │   └── adrg/adrg.pdf       this document
-└── tests/                  testthat suites (>200 expectations)
+└── tests/                  testthat suites (90 tests, 745 expectations)
 ```
 
 ## Software environment
 
 - **R 4.6.0** (Homebrew), with versions pinned in `renv.lock`. Pharmaverse stack: `admiral`, `admiraldev`, `xportr`, `metacore`, `metatools`, `pharmaversesdtm`, `rtables`, `tern`, `rlistings`. Statistical: `mmrm`, `survival`, `survminer`. Reproducibility: `renv`.
-- **SAS 9.4** (OnDemand for Academics) for the parallel ADSL build and `PROC COMPARE`.
+- **SAS 9.4** (OnDemand for Academics) programs for a second ADSL build and `PROC COMPARE` against the R ADSL; written, not yet run.
 - **Python 3.12** with `lxml`, `pyreadstat`, `pandas`, `openpyxl`, `click` for define.xml validation, XPT metadata round-trip, and Pinnacle 21 report parsing.
 
 ## Reproducibility
 
-The complete submission package is reproducible from a clean checkout:
+The package is rebuilt from a clean checkout with:
 
 ```bash
 make fetch-raw                          # external SDTM (qs.xpt) download
@@ -165,13 +171,21 @@ make validate                           # define.xml + XPT + P21 parsers
 make docs                               # this ADRG + the SAP via Quarto
 ```
 
-A GitHub Actions CI workflow (`.github/workflows/pipeline.yml`) runs the full R pipeline + Python validators end-to-end on every push.
+A GitHub Actions workflow (`.github/workflows/pipeline.yml`) restores the `renv` environment and runs the full R pipeline and the Python validators on every push and pull request to `main`.
 
 ## Validation tools
 
-- `xportr::xpt_validate()` on each generated XPT.
+In use:
+
+- `xportr::xpt_validate()` on each dataset before export.
+- `python/xpt_metadata_check.py`: XPT column order, labels and character lengths against the spec.
+- `python/validate_define.py`: `define.xml` well-formedness via `lxml`.
+- testthat derivation and export tests (`tests/`).
+
+Set up, not yet run:
+
 - `lxml.etree.XMLSchema` validation of `define.xml` against the CDISC Define-XML 2.0 XSD.
-- Pinnacle 21 Community against SDTMIG 3.3 (source domains) and ADaMIG 1.3 (analysis domains).
+- Pinnacle 21 Community against ADaMIG 1.3.
 - `PROC COMPARE` (R-built ADSL vs SAS-built ADSL) to absolute tolerance $10^{-9}$.
 
 # Contact
